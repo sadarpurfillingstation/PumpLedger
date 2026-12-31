@@ -48,7 +48,7 @@ async function loadCloud(){let {data,error}=await sbClient.from('user_data').sel
 function showAuth(x){$('#authGate').style.display=x?'flex':'none'}
 function authMessage(x){$('#authMessage').textContent=x}
 async function authSignIn(){if(!sbClient){authMessage('Settings-এ Supabase URL ও Key সেট করে reload করুন।');return}let {data,error}=await sbClient.auth.signInWithPassword({email:$('#authEmail').value.trim(),password:$('#authPassword').value});if(error){authMessage(error.message);return}sbSession=data.session;await loadCloud();showAuth(false)}
-async function authSignUp(){if(!sbClient){authMessage('আগে Supabase URL ও Key সেট করুন।');return}let {data,error}=await sbClient.auth.signUp({email:$('#authEmail').value.trim(),password:$('#authPassword').value});authMessage(error?error.message:(data.session?'অ্যাকাউন্ট তৈরি হয়েছে।':'ইমেইল ভেরিফিকেশন করে লগইন করুন।'))}
+async function authSignUp(){if(!sbClient){authMessage('আগে Supabase URL ও Key সেট করুন।');return}let {data,error}=await sbClient.auth.signUp({email:$('#authEmail').value.trim(),password:$('#authPassword').value,options:{emailRedirectTo:window.location.origin}});authMessage(error?error.message:(data.session?'অ্যাকাউন্ট তৈরি হয়েছে।':'ইমেইল ভেরিফিকেশন করে লগইন করুন।'))}
 async function authReset(){if(!sbClient){authMessage('আগে Supabase সেটআপ করুন।');return}let {error}=await sbClient.auth.resetPasswordForEmail($('#authEmail').value.trim());authMessage(error?error.message:'রিসেট লিংক ইমেইলে পাঠানো হয়েছে।')}
 async function authSignOut(){if(sbClient){await sbClient.auth.signOut();sbSession=null;showAuth(true)}else msg('লোকাল ডেমো মোড')}
 function localDemo(){showAuth(false);msg('লোকাল ডেমো: ডেটা শুধু এই ডিভাইসে থাকবে')}
