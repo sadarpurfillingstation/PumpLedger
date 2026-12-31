@@ -24,7 +24,65 @@ function expense(){return `<div class="pagehead"><h2>আয় ও খরচ</h2><p
 function shift(){return `<div class="pagehead"><h2>শিফট ব্যবস্থাপনা</h2><p>দায়িত্বপ্রাপ্ত কর্মী ও ক্যাশ হ্যান্ডওভার লিখে রাখুন।</p></div>${panel('শিফট যোগ',`<form id="shift"><div class="form">${fld('তারিখ','date','date',`value="${today()}"`)}${sel('শিফট','shift',['সকাল','বিকাল','রাত'])}${fld('দায়িত্বপ্রাপ্ত','staff')}${fld('শুরুর ক্যাশ','opening','number')}${fld('শেষের ক্যাশ','closing','number')}${fld('নোট','note')}</div><div class="actions"><button class="btn primary">শিফট সংরক্ষণ</button></div></form>`)}${panel('শিফট রেজিস্টার',table(['তারিখ','শিফট','দায়িত্বপ্রাপ্ত','শুরুর ক্যাশ','শেষের ক্যাশ','নোট'],db.shifts.slice().reverse().map(s=>`<tr><td>${s.date}</td><td>${s.shift}</td><td>${esc(s.staff)}</td><td>${money(s.opening)}</td><td>${money(s.closing)}</td><td>${esc(s.note)}</td></tr>`)))}`}
 function party(){return `<div class="pagehead"><h2>কাস্টমার ও সাপ্লায়ার</h2><p>গ্রাহক, সরবরাহকারী এবং প্রাথমিক বাকি/পাওনার তথ্য।</p></div>${panel('পার্টি যোগ',`<form id="party"><div class="form">${fld('নাম','name')}${sel('ধরন','type',['কাস্টমার','সাপ্লায়ার'])}${fld('মোবাইল','phone','tel')}${fld('প্রাথমিক বাকি / পাওনা','balance','number')}${fld('ঠিকানা','address')}</div><div class="actions"><button class="btn primary">সংরক্ষণ</button></div></form>`)}${panel('পার্টি তালিকা',table(['নাম','ধরন','মোবাইল','ব্যালেন্স','ঠিকানা'],db.parties.map((p,i)=>`<tr><td>${esc(p.name)}</td><td>${p.type}</td><td>${esc(p.phone)}</td><td>${money(p.balance)}</td><td>${esc(p.address)}</td><td><button class='btn' onclick='editParty(${i})'>এডিট</button> <button class='btn danger' onclick='deleteParty(${i})'>ডিলিট</button></td></tr>`)))}`}
 function reports(){return `<div class="pagehead"><h2>রিপোর্টস ও রেজিস্টার</h2><p>লেনদেন, দৈনিক শিট ও ক্রয়ের তথ্য CSV হিসেবে ডাউনলোড করুন।</p></div>${panel('এক্সপোর্ট',`<button class="btn primary" onclick="csv('entries')">লেনদেন CSV</button> <button class="btn" onclick="csv('daily')">দৈনিক শিট CSV</button> <button class="btn" onclick="csv('purchases')">ক্রয় CSV</button>`)}${panel('সকল লেনদেন',table(['তারিখ','ধরন','বিবরণ','পরিমাণ','মাধ্যম'],db.entries.slice().reverse().map(e=>`<tr><td>${e.date}</td><td>${e.kind}</td><td>${esc(e.note)}</td><td>${money(e.amount)}</td><td>${esc(e.account)}</td></tr>`)))}`}
-function settings(){return `<div class="pagehead"><h2>সেটিংস ও ব্যাকআপ</h2><p>স্টেশনের পরিচিতি এবং ডেটা ব্যাকআপ পরিচালনা করুন।</p></div>${panel('স্টেশন তথ্য',`<form id="settings"><div class="form">${fld('স্টেশনের নাম','station')}${fld('মালিক / ম্যানেজার','owner')}${fld('মোবাইল','phone')}</div><div class="actions"><button class="btn primary">সেটিংস সংরক্ষণ</button></div></form>`)}${panel('অনলাইন লগইন ও ক্লাউড ডেটা সেটআপ',`<div class="notice">যেকোনো জায়গা থেকে লগইন ও সব ডিভাইসে একই ডেটা পেতে Supabase প্রয়োজন। Project URL এবং anon/public key বসান।</div><form id="cloudConfig"><div class="form">${fld('Supabase Project URL','supabaseUrl')}${fld('Supabase Anon / Publishable Key','supabaseKey')}</div><div class="actions"><button class="btn primary">ক্লাউড সেটআপ সংরক্ষণ</button></div></form><p class="hint">Supabase SQL Editor-এ একবার চালান: <code>create table if not exists public.user_data (user_id uuid primary key references auth.users(id) on delete cascade, data jsonb not null default '{}'::jsonb, updated_at timestamptz default now()); alter table public.user_data enable row level security; create policy "Users manage own data" on public.user_data for all using (auth.uid() = user_id) with check (auth.uid() = user_id);</code></p>`)}${panel('ব্যাকআপ ও রিস্টোর',`<div class="notice">এই সংস্করণে ডেটা এই ব্রাউজারেই থাকে। ব্রাউজার ডেটা মুছে গেলে তথ্য হারাতে পারে—নিয়মিত ব্যাকআপ নিন।</div><button class="btn primary" onclick="backup()">↓ JSON ব্যাকআপ</button> <label class="btn">↑ ব্যাকআপ রিস্টোর<input hidden type="file" accept=".json" onchange="restore(event)"></label> <button class="btn danger" onclick="resetDB()">সব ডেটা রিসেট</button><p class="hint">এটি লোকাল HTML অ্যাপ; অনলাইন সার্ভার, লগইন, মাল্টি-ইউজার সিঙ্ক বা ক্লাউড ব্যাকআপ নেই।</p>`)}`}
+async function changeAccountPassword(){
+  const password = document.getElementById('newAccountPassword').value;
+  const message = document.getElementById('accountMessage');
+
+  if(!sbClient || !sbSession){
+    message.textContent = 'আগে লগইন করুন।';
+    return;
+  }
+
+  if(password.length < 6){
+    message.textContent = 'কমপক্ষে ৬ অক্ষরের পাসওয়ার্ড দিন।';
+    return;
+  }
+
+  const {error} = await sbClient.auth.updateUser({password});
+
+  message.textContent = error
+    ? error.message
+    : 'পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে।';
+}
+
+async function sendAccountReset(){
+  const email = sbSession?.user?.email;
+  const message = document.getElementById('accountMessage');
+
+  if(!email){
+    message.textContent = 'আগে লগইন করুন।';
+    return;
+  }
+
+  const {error} = await sbClient.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin
+  });
+
+  message.textContent = error
+    ? error.message
+    : 'পাসওয়ার্ড রিসেট লিংক ইমেইলে পাঠানো হয়েছে।';
+}function settings(){return `<div class="pagehead"><h2>সেটিংস ও ব্যাকআপ</h2><p>স্টেশনের পরিচিতি এবং ডেটা ব্যাকআপ পরিচালনা করুন।</p></div>${panel('স্টেশন তথ্য',`<form id="settings"><div class="form">${fld('স্টেশনের নাম','station')}${fld('মালিক / ম্যানেজার','owner')}${fld('মোবাইল','phone')}</div><div class="actions"><button class="btn primary">সেটিংস সংরক্ষণ</button></div></form>`)}${panel('অনলাইন লগইন ও ক্লাউড ডেটা সেটআপ',`<div class="notice">যেকোনো জায়গা থেকে লগইন ও সব ডিভাইসে একই ডেটা পেতে Supabase প্রয়োজন। Project URL এবং anon/public key বসান।</div><form id="cloudConfig"><div class="form">${fld('Supabase Project URL','supabaseUrl')}${fld('Supabase Anon / Publishable Key','supabaseKey')}</div><div class="actions"><button class="btn primary">ক্লাউড সেটআপ সংরক্ষণ</button></div></form><p class="hint">Supabase SQL Editor-এ একবার চালান: <code>create table if not exists public.user_data (user_id uuid primary key references auth.users(id) on delete cascade, data jsonb not null default '{}'::jsonb, updated_at timestamptz default now()); alter table public.user_data enable row level security; create policy "Users manage own data" on public.user_data for all using (auth.uid() = user_id) with check (auth.uid() = user_id);</code></p>`)}${panel('Account & Security',`
+<div class="notice">
+  <p>লগইন ইমেইল: ${sbSession?.user?.email || 'লগইন করা নেই'}</p>
+  <p>অ্যাকাউন্ট: ${sbSession?.user?.email_confirmed_at ? 'Verified' : 'Not Verified'}</p>
+</div>
+
+<div class="form">
+  <label>নতুন পাসওয়ার্ড</label>
+  <input id="newAccountPassword" type="password" minlength="6"
+    placeholder="নতুন পাসওয়ার্ড লিখুন">
+</div>
+
+<div class="actions">
+  <button class="btn primary" type="button"
+    onclick="changeAccountPassword()">পাসওয়ার্ড পরিবর্তন</button>
+  <button class="btn" type="button"
+    onclick="sendAccountReset()">রিসেট ইমেইল পাঠান</button>
+  <button class="btn danger" type="button"
+    onclick="authSignOut()">Logout</button>
+</div>
+<p id="accountMessage" class="hint"></p>
+`)}${panel('ব্যাকআপ ও রিস্টোর',`<div class="notice">এই সংস্করণে ডেটা এই ব্রাউজারেই থাকে। ব্রাউজার ডেটা মুছে গেলে তথ্য হারাতে পারে—নিয়মিত ব্যাকআপ নিন।</div><button class="btn primary" onclick="backup()">↓ JSON ব্যাকআপ</button> <label class="btn">↑ ব্যাকআপ রিস্টোর<input hidden type="file" accept=".json" onchange="restore(event)"></label> <button class="btn danger" onclick="resetDB()">সব ডেটা রিসেট</button><p class="hint">এটি লোকাল HTML অ্যাপ; অনলাইন সার্ভার, লগইন, মাল্টি-ইউজার সিঙ্ক বা ক্লাউড ব্যাকআপ নেই।</p>`)}`}
 function lube(){return `<div class="pagehead"><h2>লুব্রিকেন্ট ব্যবস্থাপনা</h2><p>লুব্রিকেন্ট পণ্যের বিক্রয় ও ক্রয়ের হিসাব আলাদা করে রাখার মডিউল।</p></div>${panel('লুব্রিকেন্ট রেকর্ড',`<div class="notice">এই প্রাথমিক সংস্করণে আলাদা লুব্রিকেন্ট SKU/স্টক রেজিস্টার এখনো সক্রিয় নয়। আপাতত আয়-খরচ মডিউলে লুব্রিকেন্টের লেনদেন লিখুন।</div><button class="btn primary" onclick="go('expense')">আয় / খরচ খুলুন</button>`)}`}
 function render(){let f={dashboard,daily,meter,shift,fuel,tank,nozzle,purchase,stock,lube,cash:()=>ledger('cash','ক্যাশ হিসাব','ক্যাশ জমা ও উত্তোলনের রেকর্ড।'),bank:()=>ledger('bank','ব্যাংক হিসাব','ব্যাংক জমা ও উত্তোলনের রেকর্ড।'),person:()=>ledger('person','ব্যক্তি লেজার','ব্যক্তির কাছে দেওয়া বা পাওয়া টাকার রেকর্ড।'),expense,party,reports,settings};$('#view').innerHTML=f[page]();$('#ptitle').textContent=titles[page];document.querySelectorAll('[data-p]').forEach(b=>b.classList.toggle('active',b.dataset.p===page))}function go(p){page=p;$('#side').classList.remove('open');render()}$('#nav').onclick=e=>{let b=e.target.closest('[data-p]');if(b)go(b.dataset.p)};$('#hamb').onclick=()=>$('#side').classList.toggle('open');$('#date').textContent=new Date().toLocaleDateString('bn-BD',{year:'numeric',month:'long',day:'numeric',weekday:'short'});
 function val(f){return Object.fromEntries(new FormData(f).entries())}document.addEventListener('submit',e=>{let f=e.target;if(!f.id)return;e.preventDefault();let v=val(f);if(f.id==='open'){if(db.daily.some(d=>d.date===v.date)){msg('এই তারিখের শিট আগে আছে');return}db.daily.push({date:v.date,cash:+v.cash,bank:+v.bank,person:+v.person,staff:v.staff,note:v.note,closed:false,sales:0,expenses:0,expected:+v.cash,actual:null});msg('ওপেনিং তৈরি হয়েছে')}
